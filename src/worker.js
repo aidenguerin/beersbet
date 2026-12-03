@@ -1,4 +1,4 @@
-// Cloudflare Pages Function: GET/PUT /api/state
+// Cloudflare Worker: serves the static site from ./public and the API at GET/PUT /api/state.
 // Persists the bracket state in a D1 database bound as `DB`.
 
 const ROW_ID = 'main';
@@ -29,13 +29,13 @@ async function readRow(db) {
   return row ? { state: JSON.parse(row.data), version: row.version } : { state: null, version: 0 };
 }
 
-export async function onRequestGet({ env }) {
+async function handleGet(env) {
   if (!env.DB) return json({ error: 'D1 binding "DB" is not configured' }, 503);
   await ensureTable(env.DB);
   return json(await readRow(env.DB));
 }
 
-export async function onRequestPut({ request, env }) {
+async function handlePut(request, env) {
   if (!env.DB) return json({ error: 'D1 binding "DB" is not configured' }, 503);
   await ensureTable(env.DB);
 
@@ -66,3 +66,15 @@ export async function onRequestPut({ request, env }) {
   if (!res.meta.changes) return json({ conflict: true, ...(await readRow(env.DB)) }, 409);
   return json({ ok: true, version: next });
 }
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    if (url.pathname === '/api/state') {
+      if (request.method === 'GET') return handleGet(env);
+      if (request.method === 'PUT') return handlePut(request, env);
+      return json({ error: 'Method not allowed' }, 405);
+    }
+    return env.ASSETS.fetch(request);
+  },
+};

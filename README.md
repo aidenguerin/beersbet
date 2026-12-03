@@ -2,24 +2,19 @@
 
 PADELfest bracket + BeersBet, hosted on Cloudflare Pages.
 
+## Layout
+
+- `public/index.html`: the whole app (static asset)
+- `src/worker.js`: Worker that serves `public/` and the `/api/state` API
+- `wrangler.jsonc`: Worker config (deployed by Workers Builds with `npx wrangler deploy`)
+
 ## Persistence (Cloudflare D1)
 
-The bracket state (teams, draw, results, bets) is stored in a D1 database via a
-Pages Function at `functions/api/state.js` (`GET`/`PUT /api/state`). Every
-device that opens the site shares the same bracket and picks up changes within
-a few seconds. If the database isn't configured, the page falls back to
-browser-only `localStorage` as before.
-
-### One-time setup
-
-1. Create the database (dashboard: **Storage & Databases → D1 → Create**, or):
-   ```bash
-   npx wrangler d1 create db
-   ```
-2. In the Pages project: **Settings → Bindings → Add → D1 database**, variable
-   name **`DB`**, pick the `db` database. Do it for Production (and
-   Preview if you want).
-3. Redeploy (push a commit or hit *Retry deployment*).
+The bracket state (teams, draw, results, bets) is stored in the D1 database
+named `db`, bound to the Worker as `DB` in `wrangler.jsonc`. Wrangler finds the
+database by name on deploy. Every device that opens the site shares the same
+bracket and picks up changes within a few seconds. If the database is
+unavailable, the page falls back to browser-only `localStorage`.
 
 The table is created automatically on first request; `migrations/0001_init.sql`
 holds the same schema if you prefer to apply it yourself:
@@ -32,5 +27,5 @@ bracket it has in `localStorage`.
 
 ### Local dev
 ```bash
-npx wrangler pages dev . --d1 DB=local-db
+npx wrangler dev
 ```

@@ -1,0 +1,17 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "beersbet",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS"
+  },
+  // No database_id: wrangler deploy looks up the existing D1 database named "db".
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "db"
+    }
+  ]
+}
