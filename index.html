@@ -308,9 +308,12 @@ function load(){
   }catch(e){}
   return null;
 }
-function save(){ try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){} }
+function saveLocal(){ try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){} }
+function save(){ saveLocal(); sync.dirty = true; sync.schedule(); }
 let state = load() || buildState(DEFAULT_TEAMS, DEFAULT_TITLE);
 if(!state.bets) state.bets = [];
+const API = '/api/state';
+const sync = { online: false, version: 0, dirty: false, busy: false, t: null };
 let selectedId = null, spinning = false, flashKey = null, lastCenter = null, muted = false;
 
 const R = () => Math.log2(state.S);
@@ -762,6 +765,56 @@ function renderAll(){
   if(champ && !state._celebrated){ /* celebrate handled on click */ }
 }
 renderAll();
+
+/* ---------- server sync (Cloudflare D1 via /api/state) ---------- */
+function adoptRemote(s, v){
+  sync.version = v;
+  if(!s || !s.teams || !s.r1) return;
+  state = s;
+  if(!state.bets) state.bets = [];
+  if(selectedId != null && (!team(selectedId) || placedSet().has(selectedId))) selectedId = null;
+  saveLocal(); renderAll();
+}
+async function syncPush(){
+  if(!sync.online || sync.busy) return;
+  sync.busy = true; sync.dirty = false;
+  try{
+    const res = await fetch(API, { method: 'PUT', headers: {'content-type': 'application/json'},
+      body: JSON.stringify({ version: sync.version, state }) });
+    const j = await res.json().catch(() => ({}));
+    if(res.ok) sync.version = j.version;
+    else if(res.status === 409){ adoptRemote(j.state, j.version); toast('Updated on another device - showing the latest bracket'); }
+    else sync.dirty = true;
+  }catch(e){ sync.dirty = true; }
+  sync.busy = false;
+  if(sync.dirty) sync.schedule(1500);
+}
+async function syncPull(){
+  if(!sync.online || sync.busy || sync.dirty || spinning || document.hidden) return;
+  try{
+    const res = await fetch(API, { cache: 'no-store' });
+    if(!res.ok) return;
+    const j = await res.json();
+    if(!sync.busy && !sync.dirty && !spinning && j.version !== sync.version) adoptRemote(j.state, j.version);
+  }catch(e){}
+}
+sync.schedule = (ms = 400) => { clearTimeout(sync.t); sync.t = setTimeout(syncPush, ms); };
+(async () => {
+  try{
+    const res = await fetch(API, { cache: 'no-store' });
+    if(!res.ok) return; // no database configured: stay local-only
+    const j = await res.json();
+    sync.online = true;
+    if(j.state) adoptRemote(j.state, j.version);
+    else { sync.version = 0; sync.dirty = true; syncPush(); } // first run: seed DB with this device's bracket
+    setInterval(syncPull, 4000);
+    document.addEventListener('visibilitychange', syncPull);
+    addEventListener('pagehide', () => { // flush unsaved changes when the tab closes
+      if(sync.dirty && !sync.busy) fetch(API, { method: 'PUT', keepalive: true, headers: {'content-type': 'application/json'},
+        body: JSON.stringify({ version: sync.version, state }) }).catch(() => {});
+    });
+  }catch(e){}
+})();
 })();
 </script>
 </body>
