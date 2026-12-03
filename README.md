@@ -14,17 +14,17 @@ browser-only `localStorage` as before.
 
 1. Create the database (dashboard: **Storage & Databases → D1 → Create**, or):
    ```bash
-   npx wrangler d1 create beersbet
+   npx wrangler d1 create db
    ```
 2. In the Pages project: **Settings → Bindings → Add → D1 database**, variable
-   name **`DB`**, pick the `beersbet` database. Do it for Production (and
+   name **`DB`**, pick the `db` database. Do it for Production (and
    Preview if you want).
 3. Redeploy (push a commit or hit *Retry deployment*).
 
 The table is created automatically on first request; `migrations/0001_init.sql`
 holds the same schema if you prefer to apply it yourself:
 ```bash
-npx wrangler d1 execute beersbet --remote --file migrations/0001_init.sql
+npx wrangler d1 execute db --remote --file migrations/0001_init.sql
 ```
 
 The first browser to load the site after setup seeds the database with whatever
