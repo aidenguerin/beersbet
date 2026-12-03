@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PADELfest2026</title>
+<style>
+:root{
+  --face:#c0c0c0; --navy:#000080; --blue:#3b5998; --dkblue:#1e3a78;
+  --out:inset -1px -1px #0a0a0a,inset 1px 1px #fff,inset -2px -2px #808080,inset 2px 2px #dfdfdf;
+  --in:inset 1px 1px #0a0a0a,inset -1px -1px #fff,inset 2px 2px #808080,inset -2px -2px #dfdfdf;
+  --title:linear-gradient(90deg,#000080,#1084d0);
+  --fun:"Comic Sans MS","Comic Sans","Chalkboard SE",cursive;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:#008080;color:#000;font:12px Tahoma,Verdana,"MS Sans Serif",Arial,sans-serif;display:flex;flex-direction:column;height:100vh;min-height:640px}
+button{font:inherit;color:#000;cursor:pointer}
+
+header{display:flex;align-items:center;gap:10px;padding:6px 12px;background:var(--blue);border-bottom:3px solid var(--dkblue);color:#fff}
+.logo{font-size:28px;line-height:1}
+h1{margin:0;font:bold 24px Georgia,"Times New Roman",serif;letter-spacing:-.5px;text-transform:none;color:#fff;text-shadow:1px 1px var(--dkblue);line-height:1}
+h1 small{display:block;font:11px Tahoma,Verdana,sans-serif;letter-spacing:0;text-transform:none;color:#d8dfea;text-shadow:none;margin-top:3px}
+.spacer{flex:1}
+.btn{background:var(--face);border:0;border-radius:0;padding:5px 14px;box-shadow:var(--out);color:#000;font-size:12px}
+.btn:active:not(:disabled){box-shadow:var(--in);padding:6px 13px 4px 15px}
+.btn:disabled{color:#808080;text-shadow:1px 1px #fff;cursor:default}
+.btn.primary{font-weight:bold;box-shadow:0 0 0 1px #000,var(--out)}
+.btn.primary:active:not(:disabled){box-shadow:0 0 0 1px #000,var(--in)}
+.btn:focus-visible{outline:1px dotted #000;outline-offset:-5px}
+
+.ticker{background:#000;color:#39ff14;font:bold 12px "Courier New",monospace;overflow:hidden;white-space:nowrap;height:22px;line-height:22px;border-bottom:2px solid #808080;flex:none}
+.ticker span{display:inline-block;padding-left:100%;animation:tick 40s linear infinite}
+@keyframes tick{to{transform:translateX(-100%)}}
+
+main{flex:1;display:grid;grid-template-columns:270px minmax(0,1fr) 330px;grid-template-rows:minmax(0,1fr);gap:10px;padding:10px 10px 8px;min-height:0}
+.panel{background:var(--face);box-shadow:var(--out);padding:3px;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.ph{background:var(--title);color:#fff;padding:2px 3px 2px 6px;display:flex;align-items:center;gap:8px;height:22px;flex:none}
+.ph h2{margin:0;font:bold 13px Tahoma,Verdana,sans-serif;letter-spacing:0;text-transform:none}
+.ph span{font-size:11px;color:#dfe9ff;margin-left:auto}
+.ph:after{content:"_ □ ×";background:var(--face);color:#000;font:bold 11px Tahoma,sans-serif;padding:0 5px;box-shadow:var(--out);line-height:15px;letter-spacing:3px;white-space:pre}
+.scroll{overflow:auto;min-height:0;flex:1;background:#fff;box-shadow:var(--in);margin-top:3px;border:2px solid transparent}
+
+/* teams */
+#teams{display:flex;flex-direction:column}
+.team{display:flex;align-items:center;gap:8px;padding:6px 7px;border-bottom:1px dotted #999;background:#fff;position:relative}
+.team.selectable{cursor:pointer}
+.team.selectable:hover{background:#e6eeff}
+.team.selected,.team.selected:hover{background:var(--navy);color:#fff;outline:1px dotted #ff0;outline-offset:-3px}
+.tnum{width:22px;height:22px;background:var(--face);color:#000;box-shadow:var(--out);display:grid;place-items:center;font-size:11px;font-weight:bold;flex:none}
+.tbody{flex:1;min-width:0}
+.members{font-weight:bold;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tname{width:100%;background:#fff;border:0;box-shadow:var(--in);color:#000080;font:bold 11px Tahoma,Verdana,sans-serif;padding:2px 4px;outline:none;margin-top:3px}
+.tname::placeholder{color:#808080;font-weight:normal;font-style:italic}
+.tname:focus{background:#ffffcc}
+.badge{font-size:10px;font-weight:bold;flex:none;color:#808080;text-transform:uppercase;text-align:right;line-height:1.1;max-width:58px}
+.team.placed .badge{color:#008000}
+.team.selected .badge{color:#ff0}
+.team.out{background:#e4e4e4;color:#808080}
+.team.out .members{text-decoration:line-through}
+.team.out .tname{color:#808080;background:#e4e4e4}
+.team.out .badge{color:#c00}
+.team.champ{background:#ffff66;outline:2px solid #ff9900;outline-offset:-3px;color:#000}
+.team.champ .badge{color:#c00;animation:blink 1s steps(2,start) infinite}
+@keyframes blink{to{visibility:hidden}}
+.hint{margin-top:3px;padding:3px 6px;box-shadow:var(--in);font-size:11px;color:#000;flex:none}
+
+/* bracket */
+#center .scroll{padding:12px 10px 20px;background-color:#fff;background-image:linear-gradient(#e6e6ee 1px,transparent 1px),linear-gradient(90deg,#e6e6ee 1px,transparent 1px);background-size:16px 16px}
+#bwrap{width:100%}
+#bsizer{margin:0 auto;position:relative}
+#bracket{display:inline-flex;gap:30px;position:relative;transform-origin:top left}
+.col{width:178px;display:flex;flex-direction:column}
+.clabel{height:20px;line-height:18px;margin-bottom:6px;background:var(--blue);border-bottom:1px solid var(--dkblue);color:#fff;font:bold 11px Tahoma,Verdana,sans-serif;text-align:center;text-transform:uppercase;letter-spacing:.5px}
+.cbody{flex:1;display:flex;flex-direction:column}
+.cell{flex:1;display:flex;align-items:center;justify-content:center;padding:5px 0}
+.cell.r0{min-height:92px}
+.cell.fin{flex-direction:column;gap:8px}
+.trophy{font-size:34px}
+.champion{font:bold 17px var(--fun);color:#c00;text-align:center;min-height:24px;line-height:1.1;animation:champ 1s steps(2,start) infinite}
+@keyframes champ{50%{color:#00f}}
+.match{position:relative;width:100%;background:#fff;border:1px solid #000;box-shadow:2px 2px 0 rgba(0,0,0,.35)}
+.match.ready{cursor:pointer;outline:2px solid #ff6600;outline-offset:1px}
+.match.ready:hover{outline-color:#f0f;background:#ffffee}
+.match.done{outline:none}
+.match.flash{animation:flash .5s steps(1) 4}
+@keyframes flash{0%{background:#ff0}50%{background:#fff}}
+.slot{padding:4px 7px;min-height:38px;display:flex;flex-direction:column;justify-content:center;line-height:1.15}
+.slot+.slot{border-top:1px solid #000}
+.sn{font-size:12px;font-weight:bold;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sm{font-size:10px;color:#666;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.slot.empty .sn{color:#999;font-weight:normal;font-style:italic}
+.slot.bye{background:repeating-linear-gradient(45deg,#fff,#fff 4px,#eee 4px,#eee 8px)}
+.slot.bye .sn{color:#999;letter-spacing:3px;font-size:11px}
+.slot.win{background:#ffffcc}
+.slot.win .sn{color:var(--navy)}
+.slot.win .sn:before{content:"\25BA ";color:#e00}
+.slot.lose .sn{color:#808080;text-decoration:line-through;font-weight:normal}
+#links{position:absolute;left:0;top:0;pointer-events:none;overflow:visible;shape-rendering:crispEdges}
+#links path{fill:none;stroke:#808080;stroke-width:2}
+#links path.lit{stroke:#d00;stroke-width:3}
+
+/* reel */
+#right .body{padding:8px;display:flex;flex-direction:column;gap:9px;overflow:auto;min-height:0;flex:1}
+.pick{background:#ffffe1;border:1px solid #000;padding:6px 8px;font-size:11px;color:#000}
+.pick b{display:block;color:var(--navy);font-size:13px;margin-top:2px}
+.reelwrap{position:relative;background:#fff;box-shadow:var(--in);height:350px;overflow:hidden;flex:none}
+.reelwrap:before,.reelwrap:after{content:"";position:absolute;left:0;right:0;height:112px;z-index:3;pointer-events:none}
+.reelwrap:before{top:0;background:linear-gradient(#fff 15%,rgba(255,255,255,0))}
+.reelwrap:after{bottom:0;background:linear-gradient(0deg,#fff 15%,rgba(255,255,255,0))}
+.band{position:absolute;left:0;right:0;top:140px;height:70px;border-top:2px solid var(--navy);border-bottom:2px solid var(--navy);z-index:2;pointer-events:none;background:rgba(255,255,0,.22)}
+.band:before,.band:after{content:"";position:absolute;top:50%;border:9px solid transparent;transform:translateY(-50%)}
+.band:before{left:0;border-left-color:#e00}
+.band:after{right:0;border-right-color:#e00}
+#strip{will-change:transform}
+.ri{height:70px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 22px}
+.ri b{font:bold 21px var(--fun);line-height:1.05;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#000}
+.ri small{font-size:11px;color:#666;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ri.q b{color:#bbb;font-size:34px}
+.ri.bye b{color:#ff6600;letter-spacing:5px}
+.ri.win b{color:#d00}
+#spinBtn{font:bold 26px var(--fun);letter-spacing:3px;padding:8px;color:#d00;text-shadow:1px 1px #fff}
+#spinBtn:disabled{color:#808080}
+.msg{min-height:40px;text-align:center;font-size:12px;color:#000}
+.msg b{color:var(--navy)}
+.row{display:flex;gap:8px}
+.row .btn{flex:1}
+#log{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:3px}
+#log li{display:flex;gap:8px;background:#fff;box-shadow:var(--in);padding:4px 7px;font-size:11px;color:#000}
+#log li span.n{color:#d00;font-weight:bold;min-width:16px}
+#log li span.vs{color:#d00;font-weight:bold}
+.sub{font:bold 11px Tahoma,sans-serif;color:#000;border-bottom:1px solid #808080;box-shadow:0 1px #fff;padding-bottom:2px;margin:4px 0 0}
+
+/* dialogs */
+#modalBg{position:fixed;inset:0;background:rgba(0,90,90,.6);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
+#modalBg.on{display:flex}
+.modal{background:var(--face);box-shadow:var(--out),6px 6px 0 rgba(0,0,0,.4);padding:3px 3px 12px;width:min(520px,100%);max-height:90vh;overflow:auto}
+.modal h3{margin:0 0 12px;padding:3px 6px;background:var(--title);color:#fff;font:bold 13px Tahoma,Verdana,sans-serif;text-transform:none;letter-spacing:0}
+.modal>*:not(h3){margin-left:10px;margin-right:10px}
+.modal p{margin-top:0;margin-bottom:12px;color:#000;font-size:12px}
+.winpick{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.winpick button{background:var(--face);border:0;box-shadow:var(--out);padding:18px 8px;font-weight:bold;font-size:13px;color:#000;line-height:1.2}
+.winpick button small{display:block;color:#444;font-weight:normal;font-size:11px;margin-top:4px}
+.winpick button:hover{background:#ffffcc;color:var(--navy)}
+.winpick button:active{box-shadow:var(--in)}
+.winpick button.cur{outline:1px dotted #000;outline-offset:-5px}
+.modal label{display:block;font-weight:bold;font-size:11px;color:#000;margin-top:10px;margin-bottom:4px}
+.modal input[type=text],.modal textarea{width:calc(100% - 20px);background:#fff;border:0;box-shadow:var(--in);color:#000;padding:4px 6px;font:12px Tahoma,Verdana,sans-serif;outline:none}
+.modal textarea{min-height:230px;resize:vertical;line-height:1.5;font-family:"Courier New",monospace}
+.modal input:focus,.modal textarea:focus{background:#ffffee}
+.mrow{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
+.err{color:#c00;font-weight:bold;font-size:12px;margin-top:8px;min-height:16px}
+#toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(30px);background:#ffffe1;border:1px solid #000;box-shadow:3px 3px 0 rgba(0,0,0,.45);color:#000;padding:6px 14px;opacity:0;transition:.2s;z-index:60;font-size:12px;pointer-events:none}
+#toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+#confetti{position:fixed;inset:0;pointer-events:none;z-index:70}
+
+
+/* sponsor + ad */
+.bb{font:900 20px "Arial Black","Helvetica Neue",Arial,sans-serif;letter-spacing:-1px;color:#fff;white-space:nowrap}
+.bb i{font-style:normal;color:#f5a623}
+.bb em{font-style:normal;font-size:.55em;color:#cfe0ff;letter-spacing:0;font-weight:700}
+.sponsor{background:#0b4a94;box-shadow:var(--out);padding:4px 12px 5px;text-align:center;line-height:1;cursor:pointer;flex:none;margin-left:6px}
+.sponsor small{display:block;font:bold 9px Tahoma,sans-serif;color:#cfe0ff;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:3px}
+.adbar{flex:none;background:var(--face);box-shadow:var(--out);margin:0 10px 10px;padding:5px;display:flex;justify-content:center}
+.ad{position:relative;width:min(100%,860px);height:62px;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:0 16px 0 22px;cursor:pointer;
+  background:radial-gradient(circle at 88% -30%,#4a86c8 0,#0b4a94 55%);border:3px solid #f5a623;animation:adblink 1.4s steps(1) infinite;overflow:hidden}
+@keyframes adblink{50%{border-color:#fff}}
+.ad .bb{font-size:30px}
+.adslogan{font:italic 26px "Brush Script MT","Segoe Script","Lucida Handwriting","Snell Roundhand","Apple Chancery",cursive;color:#fff;text-align:center;flex:1;white-space:nowrap}
+.adbtn{background:#f5a623;color:#0b3a78;font:900 14px "Arial Black",Arial,sans-serif;padding:7px 14px;box-shadow:var(--out);white-space:nowrap;letter-spacing:.5px}
+.ad:hover .adbtn{background:#ffd36b}
+.adtag{position:absolute;top:0;left:0;background:var(--face);color:#000;font:8px Tahoma,sans-serif;padding:0 3px;line-height:11px}
+.adfine{position:absolute;right:4px;bottom:1px;font:8px Tahoma,sans-serif;color:#bcd2f0}
+
+/* beers + bets */
+.beers{position:absolute;left:0;right:0;top:100%;text-align:center;font-size:12px;line-height:14px;pointer-events:none;white-space:nowrap}
+.cell.fin .champion{margin-top:6px}
+.modal .sub{margin-top:14px;margin-bottom:6px}
+.betbtn{display:block;width:calc(100% - 20px);font-weight:bold;padding:9px;background:#f5c04a;color:#0b3a78;font-size:13px}
+.betbtn:disabled{background:var(--face);color:#808080}
+.note{font-size:11px;color:#666;font-style:italic;margin-top:4px}
+.betlist{max-height:190px;overflow:auto}
+.bet{position:relative;background:#fff;box-shadow:var(--in);padding:6px 26px 6px 8px;margin-bottom:4px;font-size:11px;line-height:1.5;color:#000}
+.bet b{color:var(--navy)}
+.bres{font-weight:bold;color:#008000;margin-top:2px}
+.bres.pend{color:#808080;font-weight:normal;font-style:italic}
+.bet .x{position:absolute;right:4px;top:4px;width:18px;height:18px;padding:0;line-height:14px;font-weight:bold;background:var(--face);border:0;box-shadow:var(--out)}
+.nobets{font-size:11px;color:#666;font-style:italic;padding:4px 2px}
+.modal select{width:calc(100% - 20px);background:#fff;border:0;box-shadow:var(--in);padding:4px;font:12px Tahoma,Verdana,sans-serif;color:#000}
+.sides{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
+.sides button{background:var(--face);border:0;box-shadow:var(--out);padding:7px 4px;font-size:11px;line-height:1.2}
+.sides button.on{box-shadow:var(--in);background:#ffffcc;font-weight:bold;color:var(--navy)}
+
+/* win98 scrollbars */
+::-webkit-scrollbar{width:16px;height:16px}
+::-webkit-scrollbar-track{background-color:#fff;background-image:linear-gradient(45deg,#c0c0c0 25%,transparent 25%,transparent 75%,#c0c0c0 75%),linear-gradient(45deg,#c0c0c0 25%,#fff 25%,#fff 75%,#c0c0c0 75%);background-size:2px 2px;background-position:0 0,1px 1px}
+::-webkit-scrollbar-thumb{background:var(--face);box-shadow:var(--out)}
+::-webkit-scrollbar-button{display:block;width:16px;height:16px;background:var(--face);box-shadow:var(--out)}
+::-webkit-scrollbar-corner{background:var(--face)}
+
+@media (max-width:1150px){
+  body{height:auto;min-height:0}
+  main{grid-template-columns:1fr;grid-template-rows:none;height:auto}
+  .adslogan{font-size:17px!important}
+  #left{max-height:420px;order:1}
+  #right{order:2}
+  #center{order:3;min-height:480px}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">🎾</div>
+  <h1 id="title">PADELfest2026<small>single elimination</small></h1>
+  <div class="spacer"></div>
+  <button class="btn" id="soundBtn" title="Toggle sound">🔊</button>
+  <button class="btn" id="setupBtn">Teams &amp; setup...</button>
+  <button class="btn danger" id="resetBtn">Reset bracket</button>
+  <div class="sponsor" id="sponsor" title="Our sponsor!"><small>Sponsored by</small><span class="bb">Beers<i>Bet</i><em>.com</em></span></div>
+</header>
+<div class="ticker"><span>★ ★ ★ WELCOME TO PADELfest2026!!! ★ Proudly sponsored by BeersBet.com - Bet your Best for Better Beers ★ Click your team, hit SPIN, and trust the RNG ★ Please sign my guestbook ★ Best viewed in Internet Explorer 4.0 at 800x600 ★ This page is NOT under construction ★ ★ ★</span></div>
+
+<main>
+  <section class="panel" id="left">
+    <div class="ph"><h2>📁 My Teams</h2><span id="teamCount"></span></div>
+    <div class="scroll"><div id="teams"></div></div>
+    <div class="hint">Tap your team to select it, then spin the reel. Tap the dotted line to give your team a name.</div>
+  </section>
+
+  <section class="panel" id="center">
+    <div class="ph"><h2>🏆 Bracket</h2><span>Tap a match to record the winner</span></div>
+    <div class="scroll"><div id="bwrap"><div id="bsizer"><div id="bracket"></div></div></div></div>
+  </section>
+
+  <section class="panel" id="right">
+    <div class="ph"><h2>🎰 The Draw</h2><span id="drawCount"></span></div>
+    <div class="body">
+      <div class="pick" id="pickBox">Selected team<b id="pickName">None - tap your team on the left</b></div>
+      <div class="reelwrap"><div class="band"></div><div id="strip"></div></div>
+      <button class="btn primary" id="spinBtn">SPIN!!!</button>
+      <div class="msg" id="msg"></div>
+      <div class="row"><button class="btn" id="undoBtn">Undo last draw</button></div>
+      <div class="sub">Draw order</div>
+      <ol id="log"></ol>
+    </div>
+  </section>
+</main>
+
+<footer class="adbar">
+  <div class="ad" id="ad">
+    <div class="adtag">Advertisement</div>
+    <span class="bb">Beers<i>Bet</i></span>
+    <div class="adslogan">Bet your Best for Better Beers</div>
+    <div class="adbtn">🍺 BET NOW!</div>
+    <div class="adfine">fictional sponsor - please drink responsibly</div>
+  </div>
+</footer>
+
+<div id="modalBg"><div class="modal" id="modal"></div></div>
+<div id="toast"></div>
+<canvas id="confetti"></canvas>
+
+<script>
+(() => {
+'use strict';
+const $ = s => document.querySelector(s);
+const KEY = 'padelfest2026-v2';
+const BYE = 'BYE';
+const ITEM_H = 70;
+const DEFAULT_TITLE = 'PADELfest2026';
+const DEFAULT_TEAMS = [
+  'Jacob M - Josh B',
+  'Jasmine S - Ted O',
+  'Kayley P - Georgia G',
+  'Eli PS - Abbey W',
+  'Aaron G - Ash R',
+  'Cristian C - Amberley P',
+  'Jack J - Hayden P',
+  'Jay B - Pessy T',
+  'Amy B - Fraser M',
+  'Nonna - Noah J',
+  'Noah O - Lachie M',
+  'Claire K - Tyson M',
+  'Josh S - Albie C',
+  'Ben C - Serena G',
+  'Isaac M - Lily B',
+  'Sophie M - Max'
+];
+
+/* ---------- state ---------- */
+const pow2 = n => { let s = 4; while (s < n) s *= 2; return s; };
+function buildState(lines, title){
+  const teams = lines.map((l,i) => {
+    const [m, n] = l.split('|').map(x => x.trim());
+    return { id: i+1, members: m, name: n || '' };
+  });
+  const S = pow2(teams.length);
+  return {
+    title: title || DEFAULT_TITLE, teams, S, byes: S - teams.length,
+    r1: Array.from({length: S/2}, () => ({a:null,b:null})),
+    winners: {}, order: [], bets: []
+  };
+}
+function load(){
+  try{
+    const s = JSON.parse(localStorage.getItem(KEY));
+    if(s && s.teams && s.r1) return s;
+  }catch(e){}
+  return null;
+}
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){} }
+let state = load() || buildState(DEFAULT_TEAMS, DEFAULT_TITLE);
+if(!state.bets) state.bets = [];
+let selectedId = null, spinning = false, flashKey = null, lastCenter = null, muted = false;
+
+const R = () => Math.log2(state.S);
+const team = id => state.teams.find(t => t.id === id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const tlabel = id => id === BYE ? 'BYE' : (team(id).name || team(id).members);
+const isTeam = id => id && id !== BYE;
+
+/* ---------- bracket logic ---------- */
+function eff(r,i){
+  if(r === 0){
+    const {a,b} = state.r1[i];
+    if(a === BYE && isTeam(b)) return b;
+    if(b === BYE && isTeam(a)) return a;
+  }
+  return state.winners[r+'-'+i] || null;
+}
+function slots(r,i){
+  if(r === 0){ const m = state.r1[i]; return [m.a, m.b]; }
+  return [eff(r-1, 2*i), eff(r-1, 2*i+1)];
+}
+function sanitize(){
+  for(let r=0; r<R(); r++){
+    const n = state.S / 2**(r+1);
+    for(let i=0; i<n; i++){
+      const k = r+'-'+i;
+      if(state.winners[k] !== undefined){
+        const s = slots(r,i);
+        if(!isTeam(s[0]) || !isTeam(s[1]) || !s.includes(state.winners[k])) delete state.winners[k];
+      }
+    }
+  }
+}
+function status(){
+  const out = new Set();
+  for(let r=0; r<R(); r++){
+    const n = state.S / 2**(r+1);
+    for(let i=0; i<n; i++){
+      const [a,b] = slots(r,i), w = eff(r,i);
+      if(w && isTeam(a) && isTeam(b)) out.add(w === a ? b : a);
+    }
+  }
+  return { out, champ: eff(R()-1, 0) };
+}
+function placedSet(){
+  const s = new Set();
+  state.r1.forEach(m => { if(isTeam(m.a)) s.add(m.a); if(isTeam(m.b)) s.add(m.b); });
+  return s;
+}
+function byesLeft(){
+  let used = 0; state.r1.forEach(m => { if(m.a === BYE || m.b === BYE) used++; });
+  return state.byes - used;
+}
+function candidates(){
+  if(selectedId == null) return [];
+  const placed = placedSet();
+  const U = state.teams.length - placed.size, B = byesLeft(), M = (U + B) / 2;
+  // a real opponent is only allowed if every remaining match can still get at least one real team
+  const allowReal = (U - 2) >= (M - 1);
+  const c = allowReal ? state.teams.filter(t => !placed.has(t.id) && t.id !== selectedId).map(t => ({type:'team', id:t.id})) : [];
+  for(let i=0; i<B; i++) c.push({type:'bye'});
+  return c;
+}
+function roundName(r){
+  const n = R()-1-r;
+  return n===0 ? 'Final' : n===1 ? 'Semi-final' : n===2 ? 'Quarter-final' : 'Round of '+(state.S/2**r);
+}
+
+/* ---------- teams panel ---------- */
+function renderTeams(){
+  const placed = placedSet(), {out, champ} = status();
+  $('#teams').innerHTML = state.teams.map(t => {
+    const isOut = out.has(t.id), isChamp = champ === t.id, isPlaced = placed.has(t.id);
+    const selectable = !isPlaced && !isOut;
+    const cls = ['team', selectable?'selectable':'', t.id===selectedId?'selected':'', isPlaced?'placed':'', isOut?'out':'', isChamp?'champ':''].join(' ');
+    const badge = isChamp ? 'Champions' : isOut ? 'Out' : isPlaced ? 'In bracket' : 'To draw';
+    return `<div class="${cls}" data-id="${t.id}">
+      <div class="tnum">${t.id}</div>
+      <div class="tbody"><div class="members">${esc(t.members)}</div>
+      <input class="tname" maxlength="28" placeholder="Tap to name team" value="${esc(t.name)}"></div>
+      <div class="badge">${badge}</div></div>`;
+  }).join('');
+  const drawn = placed.size;
+  $('#teamCount').textContent = `${state.teams.length} teams · ${out.size} out`;
+}
+$('#teams').addEventListener('click', e => {
+  const card = e.target.closest('.team'); if(!card || spinning) return;
+  const id = +card.dataset.id;
+  if(!card.classList.contains('selectable')) return;
+  const onInput = e.target.classList.contains('tname');
+  selectedId = (selectedId === id && !onInput) ? null : id;
+  document.querySelectorAll('#teams .team').forEach(c => c.classList.toggle('selected', +c.dataset.id === selectedId));
+  renderReel();
+});
+$('#teams').addEventListener('input', e => {
+  if(!e.target.classList.contains('tname')) return;
+  const id = +e.target.closest('.team').dataset.id;
+  team(id).name = e.target.value.trim();
+  save(); renderBracket(); renderLog(); renderReel(true);
+});
+
+/* ---------- bracket ---------- */
+function slotHTML(id, w, r){
+  if(id === BYE) return '<div class="slot bye"><span class="sn">BYE</span></div>';
+  if(!id) return `<div class="slot empty"><span class="sn">${r===0?'Awaiting draw':'TBD'}</span></div>`;
+  const t = team(id), cls = w ? (w === id ? 'win' : 'lose') : '';
+  return `<div class="slot ${cls}"><span class="sn">${esc(t.name || t.members)}</span>${t.name ? `<span class="sm">${esc(t.members)}</span>` : ''}</div>`;
+}
+function matchHTML(r,i){
+  const [a,b] = slots(r,i), w = eff(r,i);
+  const ready = isTeam(a) && isTeam(b);
+  const nb = ready ? betsFor(r,i).length : 0;
+  const cls = ['match', ready?'ready':'', ready&&w?'done':'', flashKey===r+'-'+i?'flash':''].join(' ');
+  return `<div class="${cls}" id="m-${r}-${i}" data-r="${r}" data-i="${i}">${slotHTML(a,w,r)}${slotHTML(b,w,r)}${nb?`<div class="beers" title="${nb} BeersBet${nb>1?'s':''}">${beerStr(nb)}</div>`:''}</div>`;
+}
+function colHTML(r, idxs, center){
+  const label = roundName(r);
+  const cells = idxs.map(i => {
+    if(center){
+      const champ = eff(r,i);
+      return `<div class="cell fin"><div class="trophy">🏆</div>${matchHTML(r,i)}<div class="champion">${champ ? esc(tlabel(champ)) : ''}</div></div>`;
+    }
+    return `<div class="cell ${r===0?'r0':''}">${matchHTML(r,i)}</div>`;
+  }).join('');
+  return `<div class="col"><div class="clabel">${label}</div><div class="cbody">${cells}</div></div>`;
+}
+function renderBracket(){
+  const Rn = R(); let html = '';
+  for(let r=0; r<=Rn-2; r++){
+    const n = state.S / 2**(r+1);
+    html += colHTML(r, [...Array(n/2).keys()]);
+  }
+  html += colHTML(Rn-1, [0], true);
+  for(let r=Rn-2; r>=0; r--){
+    const n = state.S / 2**(r+1);
+    html += colHTML(r, [...Array(n/2).keys()].map(k => n/2 + k));
+  }
+  const br = $('#bracket');
+  br.innerHTML = html;
+  fit(); drawLinks();
+}
+function fit(){
+  const wrap = $('#bwrap'), sizer = $('#bsizer'), br = $('#bracket');
+  br.style.transform = 'none';
+  const w = br.offsetWidth, h = br.offsetHeight;
+  const k = Math.max(.45, Math.min(1, wrap.clientWidth / w));
+  br.style.transform = `scale(${k})`;
+  sizer.style.width = (w*k)+'px'; sizer.style.height = (h*k)+'px';
+}
+function drawLinks(){
+  const br = $('#bracket'), Rn = R();
+  const NS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(NS, 'svg');
+  svg.id = 'links'; svg.setAttribute('width', br.offsetWidth); svg.setAttribute('height', br.offsetHeight);
+  for(let r=0; r<Rn-1; r++){
+    const n = state.S / 2**(r+1);
+    for(let i=0; i<n; i++){
+      const el = $(`#m-${r}-${i}`), par = $(`#m-${r+1}-${i>>1}`);
+      if(!el || !par) continue;
+      const left = i < n/2;
+      const y1 = el.offsetTop + el.offsetHeight/2, y2 = par.offsetTop + par.offsetHeight/2;
+      const x1 = left ? el.offsetLeft + el.offsetWidth : el.offsetLeft;
+      const x2 = left ? par.offsetLeft : par.offsetLeft + par.offsetWidth;
+      const xm = (x1+x2)/2;
+      const p = document.createElementNS(NS, 'path');
+      p.setAttribute('d', `M${x1} ${y1} H${xm} V${y2} H${x2}`);
+      if(eff(r,i)) p.setAttribute('class','lit');
+      svg.appendChild(p);
+    }
+  }
+  br.insertBefore(svg, br.firstChild);
+}
+$('#bracket').addEventListener('click', e => {
+  const m = e.target.closest('.match'); if(!m || spinning) return;
+  askWinner(+m.dataset.r, +m.dataset.i);
+});
+window.addEventListener('resize', () => { fit(); drawLinks(); });
+
+/* ---------- winner modal ---------- */
+function openModal(html){ $('#modal').onclick = null; $('#modal').innerHTML = html; $('#modalBg').classList.add('on'); }
+function closeModal(){ $('#modalBg').classList.remove('on'); }
+$('#modalBg').addEventListener('mousedown', e => { if(e.target.id === 'modalBg') closeModal(); });
+document.addEventListener('keydown', e => { if(e.key === 'Escape') closeModal(); });
+
+function players(){
+  const list = [];
+  state.teams.forEach(t => t.members.split(/\s+-\s+|\s*&\s*/).map(x => x.trim()).filter(Boolean).forEach(n => list.push(n)));
+  return [...new Set(list)];
+}
+function betsFor(r,i){
+  const [a,b] = slots(r,i), key = r+'-'+i;
+  return (state.bets || []).filter(x => x.key === key && x.p1.team !== x.p2.team && [a,b].includes(x.p1.team) && [a,b].includes(x.p2.team));
+}
+const beerStr = n => n <= 3 ? '🍺'.repeat(n) : '🍺×'+n;
+
+function askWinner(r,i){
+  const [a,b] = slots(r,i);
+  if(!isTeam(a) || !isTeam(b)){
+    if(a === BYE || b === BYE) return;
+    toast(r===0 ? 'This match has not been drawn yet' : 'Waiting for the earlier matches to finish');
+    return;
+  }
+  showMatch(r,i);
+}
+function showMatch(r,i){
+  const [a,b] = slots(r,i), w = eff(r,i), bets = betsFor(r,i);
+  const btn = id => { const t = team(id); return `<button data-win="${id}" class="${w===id?'cur':''}">${esc(t.name||t.members)}${t.name?`<small>${esc(t.members)}</small>`:''}</button>`; };
+  const betHTML = bets.length ? bets.map(x => {
+    let res = '<div class="bres pend">Waiting for the result...</div>';
+    if(w){ const win = x.p1.team === w ? x.p1 : x.p2, lose = win === x.p1 ? x.p2 : x.p1;
+      res = `<div class="bres">🏆 ${esc(win.name)} wins! ${esc(lose.name)} buys the beers 🍺</div>`; }
+    return `<div class="bet"><div><b>${esc(x.p1.name)}</b> backs ${esc(tlabel(x.p1.team))}</div><div><b>${esc(x.p2.name)}</b> backs ${esc(tlabel(x.p2.team))}</div>${res}<button class="x" data-del="${x.id}" title="Remove this bet">×</button></div>`;
+  }).join('') : '<div class="nobets">No bets on this game yet.</div>';
+  openModal(`<h3>Who Won?</h3><p>${roundName(r)}: pick the winner, or place a bet on this game.</p>
+    <div class="winpick">${btn(a)}${btn(b)}</div>
+    <button class="btn betbtn" id="placeBet" ${w?'disabled':''}>🍺 Place BeersBet</button>
+    ${w?'<div class="note">Betting is closed - this game already has a result.</div>':''}
+    <div class="sub">BeersBets on this game (${bets.length})</div>
+    <div class="betlist">${betHTML}</div>
+    <div class="mrow">${w?'<button class="btn danger" id="clearRes">Clear result</button>':''}<button class="btn" id="cancelM">Close</button></div>`);
+  $('#modal').querySelectorAll('[data-win]').forEach(bn => bn.onclick = () => {
+    state.winners[r+'-'+i] = +bn.dataset.win;
+    sanitize(); save(); closeModal(); renderAll();
+    if(r === R()-1){ confetti(); } else toast(`${tlabel(+bn.dataset.win)} advance!`);
+  });
+  $('#modal').querySelectorAll('[data-del]').forEach(bn => bn.onclick = () => {
+    state.bets = state.bets.filter(x => x.id !== bn.dataset.del);
+    save(); renderBracket(); showMatch(r,i);
+  });
+  const pb = $('#placeBet'); if(!w) pb.onclick = () => showBetForm(r,i);
+  const c = $('#clearRes'); if(c) c.onclick = () => { delete state.winners[r+'-'+i]; sanitize(); save(); closeModal(); renderAll(); };
+  $('#cancelM').onclick = closeModal;
+}
+function showBetForm(r,i){
+  const [a,b] = slots(r,i);
+  let side = a;                       // team that bettor 1 is backing; bettor 2 gets the other one
+  const opts = '<option value="">- choose a player -</option>' + players().sort((x,y) => x.localeCompare(y)).map(n => `<option>${esc(n)}</option>`).join('');
+  const row = n => `<label>Bettor ${n}</label><select id="p${n}">${opts}</select><div class="sides" id="sd${n}"></div>`;
+  openModal(`<h3>🍺 Place BeersBet</h3><p>Pick two players, then choose the team each one thinks will win. Whoever backs the loser buys the beers!</p>
+    ${row(1)}${row(2)}<div class="err" id="err"></div>
+    <div class="mrow"><button class="btn" id="backM">Back</button><button class="btn primary" id="saveBet">Place bet</button></div>`);
+  const paint = () => [1,2].forEach(n => {
+    const t = n === 1 ? side : (side === a ? b : a);
+    $('#sd'+n).innerHTML = [a,b].map(id => `<button type="button" data-n="${n}" data-t="${id}" class="${id===t?'on':''}">${esc(tlabel(id))}</button>`).join('');
+  });
+  paint();
+  $('#modal').onclick = e => {
+    const bt = e.target.closest('.sides button'); if(!bt) return;
+    const n = +bt.dataset.n, t = +bt.dataset.t;
+    side = n === 1 ? t : (t === a ? b : a); paint();
+  };
+  $('#backM').onclick = () => showMatch(r,i);
+  $('#saveBet').onclick = () => {
+    const n1 = $('#p1').value, n2 = $('#p2').value;
+    if(!n1 || !n2){ $('#err').textContent = 'Please choose both players.'; return; }
+    if(n1 === n2){ $('#err').textContent = 'Pick two different players.'; return; }
+    state.bets.push({ id: Date.now().toString(36) + rand(1e6).toString(36), key: r+'-'+i,
+      p1: { name: n1, team: side }, p2: { name: n2, team: side === a ? b : a } });
+    save(); renderBracket(); toast('BeersBet placed! 🍺'); showMatch(r,i);
+  };
+}
+
+/* ---------- reel ---------- */
+const strip = $('#strip');
+function itemHTML(c, cls=''){
+  if(!c) return `<div class="ri q ${cls}"><b>?</b></div>`;
+  if(c.type === 'bye') return `<div class="ri bye ${cls}"><b>BYE</b><small>straight through to round 2</small></div>`;
+  const t = team(c.id);
+  return `<div class="ri ${cls}"><b>${esc(t.name || t.members)}</b>${t.name?`<small>${esc(t.members)}</small>`:''}</div>`;
+}
+function setStrip(items, centerIdx, winIdx){
+  strip.style.transition = 'none';
+  strip.innerHTML = items.map((c,i) => itemHTML(c, i===winIdx?'win':'')).join('');
+  strip.style.transform = `translateY(${(2-centerIdx)*ITEM_H}px)`;
+}
+function renderReel(keepStrip){
+  const sel = selectedId != null ? team(selectedId) : null;
+  $('#pickName').textContent = sel ? (sel.name ? `${sel.name} (${sel.members})` : sel.members) : 'None - tap your team on the left';
+  const placed = placedSet(), total = state.teams.length;
+  const matchesDrawn = state.order.length, matchesTotal = state.S/2;
+  $('#drawCount').textContent = `Match ${Math.min(matchesDrawn+1, matchesTotal)} of ${matchesTotal}`;
+  const c = candidates();
+  const done = matchesDrawn >= matchesTotal;
+  $('#spinBtn').disabled = spinning || !sel || c.length === 0 || done;
+  $('#undoBtn').disabled = spinning || state.order.length === 0;
+  if(!spinning){
+    if(done) $('#msg').innerHTML = '<b>Draw complete!</b> Tap a match in the bracket to record the winner.';
+    else if(!sel) $('#msg').innerHTML = 'Select a team on the left, then hit <b>SPIN</b>.' + (byesLeft()>0 ? `<br>${byesLeft()} bye${byesLeft()>1?'s':''} still in the reel.` : '');
+    else $('#msg').innerHTML = `<b>${esc(tlabel(sel.id))}</b> is ready to draw an opponent.` + (byesLeft()>0 ? `<br>${byesLeft()} bye${byesLeft()>1?'s':''} still in the reel.` : '');
+  }
+  if(!keepStrip && !spinning){
+    if(lastCenter && !done) setStrip([null,null,lastCenter,null,null], 2, 2);
+    else if(!lastCenter) setStrip([null,null,null,null,null], 2, -1);
+  }
+}
+function renderLog(){
+  $('#log').innerHTML = state.order.map((idx,n) => {
+    const m = state.r1[idx];
+    return `<li><span class="n">${n+1}</span><span>${esc(tlabel(m.a))} <span class="vs">vs</span> ${esc(tlabel(m.b))}</span></li>`;
+  }).join('') || '<li style="justify-content:center;opacity:.6">No matches drawn yet</li>';
+}
+
+/* sound */
+let ac = null;
+function tick(){
+  if(muted) return;
+  try{
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = 'square'; o.frequency.value = 520 + Math.random()*60;
+    g.gain.setValueAtTime(.04, ac.currentTime); g.gain.exponentialRampToValueAtTime(.0001, ac.currentTime+.05);
+    o.connect(g); g.connect(ac.destination); o.start(); o.stop(ac.currentTime+.06);
+  }catch(e){}
+}
+function chime(){
+  if(muted) return;
+  try{
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    [660,880,1320].forEach((f,k) => {
+      const o = ac.createOscillator(), g = ac.createGain(), t0 = ac.currentTime + k*.09;
+      o.type = 'triangle'; o.frequency.value = f;
+      g.gain.setValueAtTime(.08, t0); g.gain.exponentialRampToValueAtTime(.0001, t0+.5);
+      o.connect(g); g.connect(ac.destination); o.start(t0); o.stop(t0+.55);
+    });
+  }catch(e){}
+}
+function rand(n){
+  const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] % n;
+}
+
+async function spin(){
+  if(spinning || selectedId == null) return;
+  const cands = candidates(); if(!cands.length) return;
+  spinning = true; renderReel(true);
+  $('#msg').innerHTML = 'Spinning…';
+  const winner = cands[rand(cands.length)];
+  const W = 36 + rand(6);
+  const items = [lastCenter];
+  let prev = null;
+  for(let i=1; i<W; i++){
+    let c = cands[rand(cands.length)];
+    if(cands.length > 1) while(c === prev) c = cands[rand(cands.length)];
+    items.push(c); prev = c;
+  }
+  items.push(winner, cands[rand(cands.length)], cands[rand(cands.length)]);
+  setStrip(items, 0, W);
+  void strip.offsetHeight;
+  strip.style.transition = 'transform 5.4s cubic-bezier(.08,.72,.12,1)';
+  strip.style.transform = `translateY(${(2-W)*ITEM_H}px)`;
+  let lastI = 0;
+  const loop = () => {
+    if(!spinning) return;
+    const ty = new DOMMatrix(getComputedStyle(strip).transform).m42;
+    const i = Math.round(2 - ty/ITEM_H);
+    if(i !== lastI){ lastI = i; tick(); }
+    requestAnimationFrame(loop);
+  };
+  requestAnimationFrame(loop);
+  await new Promise(res => { let d = false; const f = () => { if(!d){ d = true; res(); } }; strip.addEventListener('transitionend', f, {once:true}); setTimeout(f, 5700); });
+  lastCenter = winner;
+  chime();
+  const a = team(selectedId);
+  $('#msg').innerHTML = `<b>${esc(tlabel(a.id))}</b> vs <b>${winner.type==='bye' ? 'a BYE' : esc(tlabel(winner.id))}</b>`;
+  await new Promise(r => setTimeout(r, 1500));
+
+  const k = state.order.length, quarter = state.S/4;
+  const side = k % 2, row = k >> 1;
+  const idx = side === 0 ? row : quarter + row;
+  state.r1[idx] = { a: selectedId, b: winner.type === 'bye' ? BYE : winner.id };
+  state.order.push(idx);
+  flashKey = '0-'+idx;
+  selectedId = null; spinning = false;
+  sanitize(); save(); renderAll();
+  setTimeout(() => { flashKey = null; }, 1800);
+}
+$('#spinBtn').addEventListener('click', spin);
+
+$('#undoBtn').addEventListener('click', () => {
+  if(spinning || !state.order.length) return;
+  const idx = state.order.pop();
+  state.bets = state.bets.filter(b => b.key !== '0-'+idx);
+  state.r1[idx] = {a:null,b:null};
+  lastCenter = null;
+  sanitize(); save(); renderAll();
+  toast('Last draw undone');
+});
+
+/* ---------- header buttons ---------- */
+$('#sponsor').addEventListener('click', () => toast('BeersBet.com is our (fictional) sponsor - bet your best for better beers!'));
+$('#ad').addEventListener('click', () => toast('BeersBet.com is a fictional sponsor. Please drink responsibly 🍺'));
+$('#soundBtn').addEventListener('click', () => { muted = !muted; $('#soundBtn').textContent = muted ? '🔇' : '🔊'; });
+
+$('#resetBtn').addEventListener('click', () => {
+  openModal(`<h3>Reset bracket?</h3><p>This clears the draw, all results and all BeersBets. Your teams and team names stay.</p>
+    <div class="mrow"><button class="btn" id="cancelM">Cancel</button><button class="btn primary" id="okReset">Reset</button></div>`);
+  $('#cancelM').onclick = closeModal;
+  $('#okReset').onclick = () => {
+    const fresh = buildState(state.teams.map(t => t.members + (t.name ? ' | ' + t.name : '')), state.title);
+    state = fresh; selectedId = null; lastCenter = null; save(); closeModal(); renderAll();
+  };
+});
+
+$('#setupBtn').addEventListener('click', () => {
+  const txt = state.teams.map(t => t.members + (t.name ? ' | ' + t.name : '')).join('\n');
+  openModal(`<h3>Teams &amp; setup</h3><p>One duo per line, e.g. <i>Alex &amp; Sam</i>. Optionally add a team name after a | symbol. 3 to 32 teams; any number works (extra spots become byes).</p>
+    <label>Tournament title</label><input type="text" id="titleIn" maxlength="40" value="${esc(state.title)}">
+    <label>Teams</label><textarea id="teamsIn" spellcheck="false">${esc(txt)}</textarea>
+    <div class="err" id="err"></div>
+    <div class="mrow"><button class="btn" id="cancelM">Cancel</button><button class="btn primary" id="saveSetup">Save &amp; restart bracket</button></div>`);
+  $('#cancelM').onclick = closeModal;
+  $('#saveSetup').onclick = () => {
+    const lines = $('#teamsIn').value.split('\n').map(s => s.trim()).filter(Boolean);
+    if(lines.length < 3){ $('#err').textContent = 'Need at least 3 teams.'; return; }
+    if(lines.length > 32){ $('#err').textContent = 'Maximum is 32 teams.'; return; }
+    state = buildState(lines, $('#titleIn').value.trim() || DEFAULT_TITLE);
+    selectedId = null; lastCenter = null; save(); closeModal(); renderAll();
+  };
+});
+
+/* ---------- misc ---------- */
+let toastT;
+function toast(msg){
+  const t = $('#toast'); t.textContent = msg; t.classList.add('on');
+  clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2200);
+}
+function confetti(){
+  const cv = $('#confetti'), cx = cv.getContext('2d');
+  cv.width = innerWidth; cv.height = innerHeight;
+  const cols = ['#d7ff3a','#ffd700','#3ddc97','#ffffff','#5bc0ff','#ff8fab'];
+  const ps = Array.from({length:180}, () => ({
+    x: Math.random()*cv.width, y: -20 - Math.random()*cv.height*.5, vx: (Math.random()-.5)*4, vy: 2+Math.random()*4,
+    s: 5+Math.random()*7, r: Math.random()*6, vr: (Math.random()-.5)*.3, c: cols[rand(cols.length)]
+  }));
+  const t0 = performance.now();
+  (function f(now){
+    cx.clearRect(0,0,cv.width,cv.height);
+    ps.forEach(p => { p.x += p.vx; p.y += p.vy; p.r += p.vr; cx.save(); cx.translate(p.x,p.y); cx.rotate(p.r); cx.fillStyle = p.c; cx.fillRect(-p.s/2,-p.s/3,p.s,p.s*.6); cx.restore(); });
+    if(now - t0 < 6000) requestAnimationFrame(f); else cx.clearRect(0,0,cv.width,cv.height);
+  })(t0);
+  chime();
+}
+function renderTitle(){
+  $('#title').innerHTML = esc(state.title) + '<small>single elimination</small>';
+  document.title = state.title;
+}
+function renderAll(){
+  renderTitle(); renderTeams(); renderBracket(); renderLog(); renderReel();
+  const {champ} = status();
+  if(champ && !state._celebrated){ /* celebrate handled on click */ }
+}
+renderAll();
+})();
+</script>
+</body>
+</html>
